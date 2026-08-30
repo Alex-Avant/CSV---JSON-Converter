@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0f17">
+  <title>csv2json · Convertidor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-csv">CSV</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+        <span class="logo-json">JSON</span>
+      </div>
+      <div class="brand-text">
+        <h1>Convertidor universal</h1>
+        <p>CSV → JSON para cualquier proyecto</p>
+      </div>
+    </div>
+    <button id="btn-history" class="btn ghost" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+      </svg>
+      Historial
+    </button>
+  </header>
+
+  <main class="container">
+
+    <!-- PASO 1: ARCHIVO -->
+    <section class="card" id="card-file">
+      <div class="card-head">
+        <span class="step">1</span>
+        <h2>Archivo CSV</h2>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v12"/>
+        </svg>
+        <p><strong>Arrastra un .csv aquí</strong> o tócalo para seleccionarlo</p>
+        <p class="hint">También puedes escribir la ruta manualmente</p>
+        <input type="file" id="file-input" accept=".csv,text/csv" hidden>
+      </div>
+
+      <div class="row">
+        <input type="text" id="input-path" class="input mono grow"
+               placeholder="/ruta/al/archivo.csv" spellcheck="false">
+        <button id="btn-browse-file" class="btn ghost" type="button">Examinar</button>
+        <button id="btn-analyze" class="btn primary" type="button">Analizar</button>
+      </div>
+    </section>
+
+    <!-- PASO 2: DETECCIÓN -->
+    <section class="card hidden" id="card-detect">
+      <div class="card-head">
+        <span class="step">2</span>
+        <h2>Detección</h2>
+        <span id="detect-summary" class="badge"></span>
+        <button id="btn-reanalyze" class="btn ghost small" type="button">Re-analizar</button>
+      </div>
+
+      <div class="grid-4">
+        <label class="field">
+          <span>Encoding</span>
+          <input type="text" id="opt-encoding" class="input mono" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Separador</span>
+          <select id="opt-delimiter" class="input">
+            <option value="">Automático</option>
+            <option value=",">Coma ( , )</option>
+            <option value=";">Punto y coma ( ; )</option>
+            <option value="|">Pipe ( | )</option>
+            <option value="\t">Tabulación</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Fila de encabezados</span>
+          <select id="opt-header" class="input">
+            <option value="">Automática</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Tipo de valores</span>
+          <select id="opt-cast" class="input">
+            <option value="1">Inferir (números y nulos)</option>
+            <option value="0">Todo como texto</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="columns-box" class="columns-box"></div>
+
+      <div class="preview-wrap">
+        <div class="preview-title">Vista previa</div>
+        <div class="table-scroll">
+          <table id="preview-table"></table>
+        </div>
+        <p id="preview-note" class="hint"></p>
+      </div>
+    </section>
+
+    <!-- PASO 3: FORMATO -->
+    <section class="card hidden" id="card-format">
+      <div class="card-head">
+        <span class="step">3</span>
+        <h2>Formato JSON</h2>
+      </div>
+
+      <div class="format-grid" id="format-grid">
+        <button class="format-card" data-format="objects" type="button">
+          <strong>Array de objetos</strong>
+          <span>Fila = objeto con sus encabezados como claves. Ideal para apps y APIs.</span>
+        </button>
+        <button class="format-card" data-format="ansi" type="button">
+          <strong>ANSI Pipe (aplanado)</strong>
+          <span>Registros pipe/schedule con unidades inch + mm, área y peso.</span>
+        </button>
+        <button class="format-card" data-format="columns" type="button">
+          <strong>Por columnas</strong>
+          <span>{"columna": [valores…]} — ideal para gráficas.</span>
+        </button>
+        <button class="format-card" data-format="raw" type="button">
+          <strong>Filas crudas</strong>
+          <span>Arrays planos, fidelidad total al CSV original.</span>
+        </button>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Indentación</span>
+          <select id="opt-indent" class="input">
+            <option value="4">4 espacios</option>
+            <option value="2">2 espacios</option>
+            <option value="tab">Tabulaciones</option>
+            <option value="0">Minificado</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- PASO 4: GUARDAR -->
+    <section class="card hidden" id="card-save">
+      <div class="card-head">
+        <span class="step">4</span>
+        <h2>Guardar</h2>
+      </div>
+
+      <div class="save-grid">
+        <label class="field">
+          <span>Carpeta de destino</span>
+          <div class="row">
+            <input type="text" id="input-outdir" class="input mono grow"
+                   placeholder="/ruta/a/la/carpeta" spellcheck="false">
+            <button id="btn-browse-dir" class="btn ghost" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              Elegir
+            </button>
+          </div>
+          <div id="shortcut-row" class="shortcut-row"></div>
+        </label>
+
+        <label class="field">
+          <span>Nombre del archivo</span>
+          <input type="text" id="input-filename" class="input mono"
+                 placeholder="nombre.json" spellcheck="false">
+        </label>
+      </div>
+
+      <div class="save-dest">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+        </svg>
+        <span>Se guardará como</span>
+        <code id="save-preview" class="mono"></code>
+      </div>
+
+      <div class="row save-actions">
+        <label class="check">
+          <input type="checkbox" id="opt-overwrite">
+          <span>Sobrescribir si existe</span>
+        </label>
+        <button id="btn-convert" class="btn primary btn-big" type="button">Guardar JSON</button>
+      </div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section class="card result hidden" id="card-result">
+      <div class="result-head">
+        <div class="result-icon">✓</div>
+        <div>
+          <h2 id="result-title">JSON generado</h2>
+          <p id="result-meta" class="mono"></p>
+        </div>
+        <button id="btn-copy" class="btn ghost small" type="button">Copiar JSON</button>
+      </div>
+      <pre id="result-preview" class="json-preview"></pre>
+    </section>
+
+    <footer class="foot">
+      csv2json v1.0 · servidor local 127.0.0.1 · tus archivos no salen del dispositivo
+    </footer>
+  </main>
+
+  <!-- MODAL: EXPLORADOR -->
+  <div class="modal hidden" id="modal-browse">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="browse-title">Seleccionar archivo</h3>
+        <button class="btn ghost small" id="btn-browse-close" type="button">✕</button>
+      </div>
+      <div class="modal-path mono" id="browse-path"></div>
+      <div class="shortcut-row compact" id="browse-shortcuts"></div>
+      <div id="browse-warn" class="browse-warn hidden">Sin permiso de escritura en esta carpeta</div>
+      <div class="modal-list" id="browse-list"></div>
+      <div class="modal-foot" id="browse-foot">
+        <button id="btn-browse-up" class="btn ghost small" type="button">↑ Subir</button>
+        <button id="btn-browse-mkdir" class="btn ghost small hidden" type="button">+ Nueva carpeta</button>
+        <button id="btn-browse-use" class="btn primary hidden" type="button">Usar esta carpeta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTORIAL -->
+  <div class="modal hidden" id="modal-history">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Historial de conversiones</h3>
+        <button class="btn ghost small" id="btn-history-close" type="button">✕</button>
+      </div>
+      <div class="modal-list" id="history-list"></div>
+      <div class="modal-foot">
+        <button id="btn-history-clear" class="btn danger" type="button">Borrar historial</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

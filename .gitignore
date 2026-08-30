@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+csv2json/uploads/
+output/
+csv2json/history.json
+venv/
+.env
